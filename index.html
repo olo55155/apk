@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>🔥 Najnowsze filmy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #0a0a0a;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.4;
+  padding: 16px 12px 80px;
+  min-height: 100vh;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 28px;
+  padding: 10px 0;
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+#videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.card {
+  background: #1f1f1f;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+}
+
+.thumbnail-container {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%; /* 16:9 aspect ratio */
+  background: #000;
+}
+
+.thumbnail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.duration {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0,0,0,0.85);
+  color: #fff;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.card-content {
+  padding: 14px 16px;
+}
+
+.card h2 {
+  font-size: 14.5px;
+  color: #aaa;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.card h3 {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meta {
+  font-size: 13px;
+  color: #777;
+  margin-bottom: 14px;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ff0000;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 15px;
+  width: 100%;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background: #e60000;
+  transform: scale(1.02);
+}
+
+.error {
+  background: #2a1a1a;
+  color: #ff6b6b;
+  padding: 20px;
+  text-align: center;
+  border-radius: 12px;
+  font-size: 14.5px;
+}
+
+/* Dodatkowe poprawki na telefon */
+@media (max-width: 480px) {
+  .card h3 {
+    font-size: 16px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  body {
+    padding: 12px 10px 70px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔥 Najnowsze filmy</h1>
+</header>
+
+<div id="videos"></div>
+
+<script>
+const channels = [
+  { name: "Sitr0x",          id: "UCg5-8d84flswk43FxgQ5nnQ" },
+  { name: "Natixvlog",       id: "UC6Fl8l6YBiS_fhM0dBqhN_Q" },
+  { name: "Jaworyt",         id: "UCBp1uKUOq9oEcLFEsNutcbw" },
+  { name: "Jawory Gotuje",   id: "UC9PsYdbIIb_M2jIhzFF4yTA" },
+  { name: "Farellski",       id: "UCySaIBnklc7m51jV9Dfm-5w" },
+  { name: "Zukoll",          id: "UCxtrFrzBf51DxSfaVh1zvUw" },
+  { name: "Dzejdzejka",      id: "UCo8faMTOtdcp6VE1fHSjzeA" }
+];
+
+const proxies = [
+  "https://cors.eu.org/",
+  "https://corsproxy.io/?",
+  "https://api.allorigins.win/raw?url=",
+];
+
+async function fetchRSS(rssUrl) {
+  for (const proxy of proxies) {
+    try {
+      const res = await fetch(proxy + encodeURIComponent(rssUrl), {
+        signal: AbortSignal.timeout(12000)
+      });
+      if (res.ok) {
+        const text = await res.text();
+        if (text.includes("<entry>")) return text;
+      }
+    } catch (e) {}
+  }
+  throw new Error("403");
+}
+
+async function loadAll() {
+  const container = document.getElementById("videos");
+  container.innerHTML = `<p style="text-align:center; color:#666; padding:40px 20px; font-size:16px;">Ładowanie najnowszych filmów...</p>`;
+
+  for (const ch of channels) {
+    try {
+      const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${ch.id}`;
+      const xmlText = await fetchRSS(rssUrl);
+
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(xmlText, "text/xml");
+
+      const entry = xml.getElementsByTagName("entry")[0];
+      if (!entry) throw new Error("Brak filmów");
+
+      const title = entry.getElementsByTagName("title")[0]?.textContent || "Brak tytułu";
+      const videoId = entry.getElementsByTagName("yt:videoId")[0]?.textContent;
+
+      let published = "—";
+      const pub = entry.getElementsByTagName("published")[0];
+      if (pub) {
+        const d = new Date(pub.textContent);
+        published = d.toLocaleString('pl-PL', { 
+          day: 'numeric', 
+          month: 'short', 
+          hour: 'numeric', 
+          minute: '2-digit' 
+        });
+      }
+
+      const thumbnail = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `
+        <div class="thumbnail-container">
+          <img src="${thumbnail}" class="thumbnail" alt="${title}">
+        </div>
+        <div class="card-content">
+          <h2>${ch.name}</h2>
+          <h3>${title}</h3>
+          <div class="meta">${published}</div>
+          <a href="https://www.youtube.com/watch?v=${videoId}" target="_blank" class="btn">
+            ▶️ Obejrzyj film
+          </a>
+        </div>
+      `;
+      container.appendChild(div);
+
+    } catch (err) {
+      console.log(`Błąd przy ${ch.name}`);
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `
+        <div style="padding: 30px 20px; text-align: center;">
+          <h2>${ch.name}</h2>
+          <p class="error">Nie udało się pobrać filmu<br><small>(prawdopodobnie blokada)</small></p>
+        </div>
+      `;
+      container.appendChild(div);
+    }
+  }
+}
+
+// Uruchomienie
+loadAll();
+setInterval(loadAll, 300000); // co 5 minut
+</script>
+
+</body>
+</html>
